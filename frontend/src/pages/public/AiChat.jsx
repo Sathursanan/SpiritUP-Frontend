@@ -153,7 +153,7 @@ const AiChat = () => {
                   <span className="text-4xl">💡</span>
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-white mb-2">Business Strategy Hub</h2>
+                  <h2 className="text-2xl font-bold text-white mb-2">SpiritUP</h2>
                   <p className="text-gray-400 max-w-md mx-auto">
                     Trained on real-world business principles. Ask about strategy, finance, operations, or marketing.
                   </p>

@@ -45,232 +45,144 @@
 // };
 // export default Login;
 
-
-
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { FiUser, FiMail, FiLock, FiEye, FiEyeOff, FiUserPlus } from 'react-icons/fi';
+import useAuth from '../../hooks/useAuth';
 import authService from '../../services/authService';
-import Button from '../../components/common/Button';
 
-const Register = () => {
+// 1. Import Animations, Icons, and Toastify
+import { motion } from 'framer-motion';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import { FiMail, FiLock, FiEye, FiEyeOff } from 'react-icons/fi';
+
+const Login = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
   
-  // State management
-  const [role, setRole] = useState('user');
-  const [form, setForm] = useState({ 
-    name: '', 
-    email: '', 
-    password: '',
-    confirmPassword: '' 
-  });
-  
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  
-  // Password visibility toggles
+  const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Common styles to ensure consistency with Login page
-  const inputStyles = "w-full bg-dark-900 border border-dark-600 text-white text-sm rounded-lg block p-3 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200";
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-
-    // 1. Validation: Check if passwords match
-    if (form.password !== form.confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-
-    // 2. Validation: Length check
-    if (form.password.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
+    
+    // Basic Validation
+    if (!form.email || !form.password) {
+      return toast.warning('Please fill in all fields');
     }
 
     setIsLoading(true);
 
     try {
-      // Create payload (exclude confirmPassword)
-      const payload = { 
-        name: form.name, 
-        email: form.email, 
-        password: form.password 
-      };
+      const data = await authService.login(form);
+      
+      // Update Context
+      login(data);
+      
+      toast.success('Login Successful!');
 
-      if (role === 'user') {
-        await authService.registerUser(payload);
-      } else {
-        await authService.registerMentor(payload);
-      }
-
-      // Success!
-      // You can replace this with a toast notification if you have one
-      alert('Registration successful! Please login.');
-      navigate('/login');
+      // Role Based Navigation (Preserved your logic)
+      const role = data.user.role;
+      setTimeout(() => {
+        if (role === 'ADMIN') navigate('/dashboard/admin');
+        else if (role === 'MENTOR') navigate('/dashboard/mentor');
+        else navigate('/dashboard/user');
+      }, 1000); // Small delay for smooth transition
 
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed. Please try again.');
+      const errorMessage = err.response?.data?.message || 'Invalid credentials';
+      toast.error(errorMessage);
+    } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background Blobs */}
-      <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-primary-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-gray-800 to-black p-4">
+      {/* Toast Notification Container */}
+      <ToastContainer position="top-right" theme="dark" />
 
       <motion.div 
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="bg-dark-800 p-8 rounded-3xl border border-dark-700 w-full max-w-md shadow-2xl relative z-10"
+        className="bg-gray-800/60 backdrop-blur-md p-8 rounded-2xl border border-gray-700 w-full max-w-md shadow-2xl"
       >
-        {/* Header Icon */}
-        <div className="text-center mb-6">
-          <motion.div 
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ delay: 0.2, type: "spring" }}
-            className="w-16 h-16 bg-dark-700/50 rounded-full flex items-center justify-center mx-auto mb-4 border border-dark-600 text-primary-500"
-          >
-            <FiUserPlus size={28} />
-          </motion.div>
-          <h2 className="text-3xl font-bold text-white">Create Account</h2>
-          <p className="text-slate-400 mt-2 text-sm">Join as a User or Mentor</p>
-        </div>
+        <h2 className="text-3xl font-bold mb-2 text-center text-white">Welcome Back</h2>
+        <p className="text-gray-400 text-center mb-8 text-sm">Please sign in to continue</p>
 
-        {/* Role Switcher */}
-        <div className="flex bg-dark-900 rounded-xl p-1 mb-6 border border-dark-700">
-          <button 
-            type="button"
-            onClick={() => setRole('user')} 
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${role === 'user' ? 'bg-primary-500 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
-          >
-            Student
-          </button>
-          <button 
-            type="button"
-            onClick={() => setRole('mentor')} 
-            className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${role === 'mentor' ? 'bg-primary-500 text-white shadow-md' : 'text-slate-400 hover:text-white'}`}
-          >
-            Mentor
-          </button>
-        </div>
-
-        {/* Error Message */}
-        {error && (
-          <motion.div 
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            className="bg-red-500/10 border border-red-500/50 text-red-500 text-sm p-3 rounded-lg mb-6 text-center"
-          >
-            {error}
-          </motion.div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-6">
           
-          {/* Full Name */}
+          {/* Email Field */}
           <div className="relative group">
-            <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 group-focus-within:text-primary-500 transition-colors">
-              <FiUser size={20} />
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <FiMail className="text-gray-500 group-focus-within:text-blue-500 transition-colors" />
             </div>
             <input 
-              type="text" 
-              placeholder="Full Name" 
-              value={form.name} 
-              onChange={e => setForm({...form, name: e.target.value})} 
-              required 
-              className={`${inputStyles} pl-10`}
-            />
-          </div>
-
-          {/* Email */}
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 group-focus-within:text-primary-500 transition-colors">
-              <FiMail size={20} />
-            </div>
-            <input 
+              name="email"
               type="email" 
               placeholder="Email Address" 
               value={form.email} 
-              onChange={e => setForm({...form, email: e.target.value})} 
+              onChange={handleChange} 
+              className="w-full pl-10 pr-4 py-3 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-white placeholder-gray-500 transition-all"
               required 
-              className={`${inputStyles} pl-10`}
             />
           </div>
 
-          {/* Password */}
+          {/* Password Field */}
           <div className="relative group">
-            <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 group-focus-within:text-primary-500 transition-colors">
-              <FiLock size={20} />
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <FiLock className="text-gray-500 group-focus-within:text-blue-500 transition-colors" />
             </div>
             <input 
+              name="password"
               type={showPassword ? "text" : "password"} 
               placeholder="Password" 
               value={form.password} 
-              onChange={e => setForm({...form, password: e.target.value})} 
+              onChange={handleChange} 
+              className="w-full pl-10 pr-12 py-3 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-white placeholder-gray-500 transition-all"
               required 
-              className={`${inputStyles} pl-10 pr-10`}
             />
+            {/* Toggle Visibility Icon */}
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-white cursor-pointer transition-colors"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-white transition-colors focus:outline-none"
             >
-              {showPassword ? <FiEyeOff size={20} /> : <FiEye size={20} />}
+              {showPassword ? <FiEyeOff size={18} /> : <FiEye size={18} />}
             </button>
           </div>
 
-          {/* Confirm Password */}
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400 group-focus-within:text-primary-500 transition-colors">
-              <FiLock size={20} />
-            </div>
-            <input 
-              type={showConfirmPassword ? "text" : "password"} 
-              placeholder="Confirm Password" 
-              value={form.confirmPassword} 
-              onChange={e => setForm({...form, confirmPassword: e.target.value})} 
-              required 
-              className={`${inputStyles} pl-10 pr-10`}
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-white cursor-pointer transition-colors"
-            >
-              {showConfirmPassword ? <FiEyeOff size={20} /> : <FiEye size={20} />}
-            </button>
-          </div>
-
-          <Button 
+          <motion.button 
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             type="submit" 
-            variant="primary" 
             disabled={isLoading}
-            className="w-full py-3 mt-2 font-medium shadow-lg shadow-primary-500/20 hover:shadow-primary-500/40"
+            className="w-full py-3 rounded-lg text-white font-bold transition-all shadow-lg bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 mt-2"
           >
-            {isLoading ? "Creating Account..." : `Register as ${role === 'user' ? 'Student' : 'Mentor'}`}
-          </Button>
+            {isLoading ? 'Signing In...' : 'Login'}
+          </motion.button>
         </form>
 
-        <div className="mt-8 text-center">
-          <p className="text-slate-400 text-sm">
-            Already have an account?{' '}
-            <Link to="/login" className="text-primary-500 font-semibold hover:text-primary-400 hover:underline">
-              Login
-            </Link>
-          </p>
+        <div className="mt-6 text-center text-sm text-gray-400 space-y-2">
+           <Link to="/forgot-password" className="hover:text-blue-400 transition-colors block">
+             Forgot Password?
+           </Link>
+           <p>
+             Don't have an account?{' '}
+             <Link to="/register" className="text-blue-500 hover:text-blue-400 font-semibold hover:underline transition-colors">
+               Register
+             </Link>
+           </p>
         </div>
       </motion.div>
     </div>
   );
 };
 
-export default Register;
+export default Login;
