@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://https://spiritup-backend.onrender.com/api", // change when deploying
+  baseURL: "https://spiritup-backend.onrender.com/api", // change when deploying
 });
 
 api.interceptors.request.use((config) => {
